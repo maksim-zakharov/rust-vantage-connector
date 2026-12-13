@@ -365,12 +365,23 @@ impl RestClient {
         Ok(out)
     }
 
-    /// `POST /api/trade/account/login` с userToken → trade-token.
+    /// `POST /api/trade/account/login` с userToken + account → trade-token.
     pub(crate) async fn account_login(&self, user_token: &str) -> Result<String> {
         if user_token.trim().is_empty() {
             return Err(Error::MissingUserToken);
         }
-        let body = json!({ "userToken": user_token });
+        let session = self.session();
+        if session.account_id.trim().is_empty() {
+            return Err(Error::protocol(
+                "account/login: пустой account — сначала listAccount или VANTAGE_ACCOUNT_ID",
+            ));
+        }
+        let body = json!({
+            "userToken": user_token,
+            "account": session.account_id,
+            "crmUserId": session.crm_user_id,
+            "source": API_SOURCE_PC,
+        });
         let env = self
             .signed_post("/api/trade/account/login", body, true)
             .await?;
@@ -392,11 +403,25 @@ impl RestClient {
     }
 
     pub(crate) async fn list_accounts(&self) -> Result<Vec<TradeAccount>> {
-        let body = json!({ "source": API_SOURCE_PC });
+        let session = self.session();
+        if session.crm_user_id.trim().is_empty() {
+            return Err(Error::protocol("listAccount: пустой crmUserId"));
+        }
+        if session.user_token.trim().is_empty() {
+            return Err(Error::MissingUserToken);
+        }
+        let body = json!({
+            "source": API_SOURCE_PC,
+            "crmUserId": session.crm_user_id,
+            "userToken": session.user_token,
+        });
         let env = self
             .signed_post("/api/trade/listAccount", body, true)
             .await?;
-        parse_list_or_wrap::<TradeAccount>(&env.data, &["list", "accountList", "accounts"])
+        parse_list_or_wrap::<TradeAccount>(
+            &env.data,
+            &["listTradingAccount", "list", "accountList", "accounts"],
+        )
     }
 
     pub(crate) async fn get_account_detail(&self) -> Result<AccountDetail> {

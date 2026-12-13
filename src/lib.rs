@@ -28,6 +28,6 @@ pub use models::{
     AccountDetail, Candle, Order, Position, Session, SymbolDetail, SymbolListItem, TickerInfo,
     TradeAccount, WsCandle, WsQuote,
 };
-pub use portal::{portal_login, PortalLoginResult};
+pub use portal::{jwt_sub, md5_hex, portal_login, rsa2_encrypt_email, PortalLoginResult};
 pub use sign::{build_request_id, build_request_sign, build_x_user_id};
 pub use ws::{build_subscribe_op, parse_upstream_message, ParsedUpstream};

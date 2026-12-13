@@ -133,6 +133,12 @@ impl VantageConfig {
         self
     }
 
+    /// CRM user id (после portal / из cookie `user`).
+    pub fn with_crm_user_id(mut self, crm_user_id: impl Into<String>) -> Self {
+        self.crm_user_id = crm_user_id.into();
+        self
+    }
+
     /// Есть торговая сессия.
     pub fn has_session(&self) -> bool {
         !self.account_id.trim().is_empty()

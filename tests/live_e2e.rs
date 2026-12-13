@@ -33,21 +33,31 @@ fn load_config() -> Option<VantageConfig> {
 
     let email = env::var("VANTAGE_EMAIL").unwrap_or_default();
     let password = env::var("VANTAGE_PASSWORD").unwrap_or_default();
-    if !email.trim().is_empty() && !password.trim().is_empty() {
+    let has_portal = !email.trim().is_empty() && !password.trim().is_empty();
+    if has_portal {
         cfg = cfg.with_portal_credentials(email, password);
     }
 
+    // Fallback-токены — только если нет email/password, либо как запас после WAF.
     if let Ok(token) = env::var("VANTAGE_USER_TOKEN") {
         if !token.trim().is_empty() {
             cfg = cfg.with_user_token(token);
         }
     }
+    if let Ok(crm) = env::var("VANTAGE_CRM_USER_ID") {
+        if !crm.trim().is_empty() {
+            cfg = cfg.with_crm_user_id(crm);
+        }
+    }
 
-    let account = env::var("VANTAGE_ACCOUNT_ID").unwrap_or_default();
-    let crm = env::var("VANTAGE_CRM_USER_ID").unwrap_or_default();
-    let trade = env::var("VANTAGE_TRADE_TOKEN").unwrap_or_default();
-    if !account.trim().is_empty() && !crm.trim().is_empty() && !trade.trim().is_empty() {
-        cfg = cfg.with_session(account, crm, trade);
+    // Готовую trade-сессию не подставляем, если логинимся по паролю.
+    if !has_portal {
+        let account = env::var("VANTAGE_ACCOUNT_ID").unwrap_or_default();
+        let trade = env::var("VANTAGE_TRADE_TOKEN").unwrap_or_default();
+        let crm = cfg.crm_user_id.clone();
+        if !account.trim().is_empty() && !crm.trim().is_empty() && !trade.trim().is_empty() {
+            cfg = cfg.with_session(account, crm, trade);
+        }
     }
 
     if cfg.has_session() || cfg.has_portal_credentials() || !cfg.user_token.trim().is_empty() {
@@ -78,18 +88,13 @@ async fn live_login_and_market_reads() {
 
     let client = VantageClient::new(cfg).expect("client");
 
-    if !client.session().trade_token.is_empty()
-        && !client.session().account_id.is_empty()
-        && !client.session().crm_user_id.is_empty()
-    {
-        println!("используем готовую сессию из .env");
-    } else {
-        let session = client.login().await.expect("login");
-        println!(
-            "login ok account={} crm={}",
-            session.account_id, session.crm_user_id
-        );
-    }
+    let session = client.login().await.expect("login");
+    println!(
+        "login ok account={} crm={} user_token_len={}",
+        session.account_id,
+        session.crm_user_id,
+        session.user_token.len()
+    );
 
     let symbols = client.symbol_list().await.expect("symbol_list");
     assert!(

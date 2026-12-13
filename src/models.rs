@@ -172,25 +172,21 @@ pub struct WsCandle {
     pub volume: f64,
 }
 
-/// Счёт из `listAccount`.
+/// Счёт из `listAccount` (`listTradingAccount[]`).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
-#[serde(rename_all = "camelCase")]
 pub struct TradeAccount {
-    /// Account code / id.
-    #[serde(default, alias = "accountCd", alias = "account")]
+    /// Account code / id (`accountCd`).
+    #[serde(default, rename = "accountCd", alias = "account")]
     pub account: String,
     /// Currency.
     #[serde(default)]
     pub currency: Option<String>,
-    /// Type (DEMO/LIVE/…).
-    #[serde(default, rename = "type")]
-    pub account_type: Option<String>,
-    /// Platform.
-    #[serde(default)]
-    pub platform: Option<String>,
-    /// Server id.
-    #[serde(default, alias = "accountServer", alias = "serverId")]
+    /// Server id (`accountServer`).
+    #[serde(default, rename = "accountServer", alias = "serverId")]
     pub server_id: Option<i32>,
+    /// Прочие поля upstream (type/platform/…).
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
 }
 
 /// Детали счёта / equity.
@@ -301,5 +297,21 @@ mod tests {
         assert_eq!(detail.swap_buy.as_deref(), Some("12.96"));
         assert_eq!(detail.margin_lock.as_deref(), Some("0.0"));
         assert!(detail.long_rate.is_none());
+    }
+
+    #[test]
+    fn parse_list_trading_account() {
+        let raw = serde_json::json!({
+            "accountCd": "34456115",
+            "accountServer": 401,
+            "accountType": 15,
+            "currency": "USD",
+            "platform": 5,
+            "type": 1
+        });
+        let a: TradeAccount = serde_json::from_value(raw).unwrap();
+        assert_eq!(a.account, "34456115");
+        assert_eq!(a.server_id, Some(401));
+        assert_eq!(a.currency.as_deref(), Some("USD"));
     }
 }

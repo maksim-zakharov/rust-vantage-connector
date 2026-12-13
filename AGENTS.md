@@ -6,6 +6,14 @@ Rust-клиент **Vantage Web Trading** (Hytech/VAU): signed REST + public WSS
 Хост (`api_base` / WS) и credentials передаёт вызывающий код — библиотека не читает `.env`
 (кроме live-тестов с feature `live`).
 
+## Auth (email/password)
+
+1. Portal: `to_login` (RSA2 email + MD5 password) → `xtoken` / JWT `sub` = crmUserId.  
+   Non-browser → FEC/WAF 403; в **li-screener** — `vantage_portal_browser_login` (WebView2).
+2. Trade: `listAccount` (`crmUserId` + `userToken`) → `accountCd`;  
+   `account/login` (`account` + `userToken`) → trade-token.
+3. CLI fallback: `VANTAGE_USER_TOKEN` (+ опционально `VANTAGE_CRM_USER_ID`).
+
 ## Preflight
 
 ```bash

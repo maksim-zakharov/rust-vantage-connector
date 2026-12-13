@@ -68,27 +68,40 @@ impl VantageClient {
         Ok(result)
     }
 
-    /// Полный логин: portal → listAccount → account/login → trade-token.
+    /// Полный логин: portal (email/password) → listAccount → account/login → trade-token.
     ///
-    /// Если в конфиге уже есть полная торговая сессия — возвращает её без сети.
+    /// Приоритет:
+    /// 1. email/password → HTTP portal (`to_login`);
+    /// 2. готовый `user_token` (браузерный логин / cookie xtoken / fallback после WAF);
+    /// 3. уже залитая торговая сессия.
+    ///
+    /// В li-screener пароль идёт через WebView2 → сюда передаётся уже `user_token`
+    /// (без password), чтобы не биться о FEC/WAF.
     pub async fn login(&self) -> Result<Session> {
-        let existing = self.rest.session();
-        if !existing.account_id.trim().is_empty()
-            && !existing.crm_user_id.trim().is_empty()
-            && !existing.trade_token.trim().is_empty()
-        {
-            return Ok(existing);
-        }
-
         if self.cfg.has_portal_credentials() {
-            let _ = self.portal_login().await?;
-        } else if !self.cfg.user_token.trim().is_empty() {
-            let mut s = self.rest.session();
-            s.user_token = self.cfg.user_token.clone();
-            if s.crm_user_id.is_empty() {
-                s.crm_user_id = self.cfg.crm_user_id.clone();
+            match self.portal_login().await {
+                Ok(_) => {}
+                Err(portal_err) => {
+                    if !self.cfg.user_token.trim().is_empty() {
+                        tracing::warn!(
+                            "portal login не удался ({portal_err}); используем user_token"
+                        );
+                        self.apply_user_token_from_cfg();
+                    } else {
+                        return Err(portal_err);
+                    }
+                }
             }
-            self.rest.set_session(s);
+        } else if !self.cfg.user_token.trim().is_empty() {
+            self.apply_user_token_from_cfg();
+        } else {
+            let existing = self.rest.session();
+            if !existing.account_id.trim().is_empty()
+                && !existing.crm_user_id.trim().is_empty()
+                && !existing.trade_token.trim().is_empty()
+            {
+                return Ok(existing);
+            }
         }
 
         let mut session = self.rest.session();
@@ -128,6 +141,17 @@ impl VantageClient {
     /// Задать сессию вручную.
     pub fn set_session(&self, session: Session) {
         self.rest.set_session(session);
+    }
+
+    fn apply_user_token_from_cfg(&self) {
+        let mut s = self.rest.session();
+        s.user_token = self.cfg.user_token.clone();
+        if let Some(sub) = crate::portal::jwt_sub(&s.user_token) {
+            s.crm_user_id = sub;
+        } else if s.crm_user_id.is_empty() {
+            s.crm_user_id = self.cfg.crm_user_id.clone();
+        }
+        self.rest.set_session(s);
     }
 
     /// Каталог символов.
