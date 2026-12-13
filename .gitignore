@@ -1,0 +1,44 @@
+# --- Rust / Cargo ---
+/target/
+**/*.rs.bk
+*.pdb
+*.exe
+*.dll
+*.so
+*.dylib
+*.rlib
+*.rmeta
+
+# MSVC / Windows link leftovers
+*.exp
+*.lib
+*.ilk
+
+# --- Secrets / local env ---
+.env
+.env.*
+!.env.example
+
+# --- IDE / editor ---
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# --- OS ---
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# --- Logs / temp ---
+*.log
+tmp/
+temp/
+.cache/
+
+# --- Coverage / profiling ---
+coverage/
+lcov.info
+*.profraw
+*.profdata

@@ -1,0 +1,29 @@
+# rust-vantage-connector — контекст для LLM
+
+Rust-клиент **Vantage Web Trading** (Hytech/VAU): signed REST + public WSS.
+Источник: `crypto-signals-bot/golang/internal/vantage` + бандл `secure.vantagemarketapac.com/web-trade`.
+
+Хост (`api_base` / WS) и credentials передаёт вызывающий код — библиотека не читает `.env`
+(кроме live-тестов с feature `live`).
+
+## Preflight
+
+```bash
+cargo fmt
+cargo clippy --all-targets -- -D warnings
+cargo test
+```
+
+Live e2e:
+
+```bash
+cargo test --features live --test live_e2e -- --ignored --nocapture
+```
+
+## Publish
+
+```bash
+# токен из .env (или rust-ctrader-connector/.env)
+set CARGO_REGISTRY_TOKEN=...
+cargo publish
+```
