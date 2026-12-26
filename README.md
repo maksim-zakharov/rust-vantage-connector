@@ -7,6 +7,8 @@ Rust-клиент **Vantage Web Trading** (Hytech / product `VAU`): signed REST 
 
 Хост и credentials передаёт вызывающий код (пресеты — на фронте).
 
+Внутренний крейт: на crates.io не публикуется. Подключение — локальный `path` к соседнему репозиторию.
+
 ## Авторизация
 
 Основной путь — **email/password** Client Portal:

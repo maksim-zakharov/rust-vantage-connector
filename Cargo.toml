@@ -9,6 +9,7 @@ readme = "README.md"
 keywords = ["vantage", "forex", "trading", "websocket", "hytech"]
 categories = ["api-bindings", "asynchronous"]
 repository = "https://github.com/maksim-zakharov/rust-vantage-connector"
+publish = false
 
 [features]
 default = []
@@ -40,6 +41,3 @@ uuid = { version = "1", features = ["v4"] }
 dotenvy = "0.15"
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "sync", "time", "test-util"] }
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
-
-[package.metadata.docs.rs]
-all-features = true
