@@ -94,13 +94,17 @@ impl VantageClient {
             }
         } else if !self.cfg.user_token.trim().is_empty() {
             self.apply_user_token_from_cfg();
-        } else {
+        }
+
+        // Живой trade-token: не открываем portal и не зовём account/login повторно.
+        {
             let existing = self.rest.session();
             if !existing.account_id.trim().is_empty()
                 && !existing.crm_user_id.trim().is_empty()
                 && !existing.trade_token.trim().is_empty()
+                && self.account_detail().await.is_ok()
             {
-                return Ok(existing);
+                return Ok(self.rest.session());
             }
         }
 

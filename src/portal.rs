@@ -227,11 +227,7 @@ pub fn jwt_sub(token: &str) -> Option<String> {
     first_str(&v, &["sub"])
 }
 
-async fn get_user_info(
-    http: &reqwest::Client,
-    base: &str,
-    xtoken: &str,
-) -> Result<Value> {
+async fn get_user_info(http: &reqwest::Client, base: &str, xtoken: &str) -> Result<Value> {
     let url = format!("{base}/hgw/auth-api/user/getUserInfo");
     let resp = http
         .get(&url)
@@ -254,9 +250,10 @@ async fn get_user_info(
 }
 
 fn ensure_api_ok(raw: &Value, what: &str) -> Result<()> {
-    let code = raw
-        .get("code")
-        .and_then(|c| c.as_i64().or_else(|| c.as_str().and_then(|s| s.parse().ok())));
+    let code = raw.get("code").and_then(|c| {
+        c.as_i64()
+            .or_else(|| c.as_str().and_then(|s| s.parse().ok()))
+    });
     if let Some(code) = code {
         if code != 0 {
             let msg = raw
@@ -277,7 +274,13 @@ fn extract_xtoken(raw: &Value) -> Option<String> {
     let data = raw.get("data").unwrap_or(raw);
     first_str(
         data,
-        &["xtoken", "token", "userToken", "accessToken", "access_token"],
+        &[
+            "xtoken",
+            "token",
+            "userToken",
+            "accessToken",
+            "access_token",
+        ],
     )
     .or_else(|| first_str(raw, &["xtoken", "token", "userToken"]))
 }
@@ -285,7 +288,15 @@ fn extract_xtoken(raw: &Value) -> Option<String> {
 fn extract_user_id(data: &Value) -> Option<String> {
     first_str(
         data,
-        &["userId", "userID", "crmUserId", "user_id", "id", "uid", "sub"],
+        &[
+            "userId",
+            "userID",
+            "crmUserId",
+            "user_id",
+            "id",
+            "uid",
+            "sub",
+        ],
     )
     .or_else(|| {
         data.get("user")
@@ -341,8 +352,8 @@ mod tests {
     #[test]
     fn jwt_sub_from_payload() {
         // header.payload.sig — payload {"sub":"10118298"}
-        let payload = base64::engine::general_purpose::URL_SAFE_NO_PAD
-            .encode(br#"{"sub":"10118298"}"#);
+        let payload =
+            base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(br#"{"sub":"10118298"}"#);
         let token = format!("aaa.{payload}.bbb");
         assert_eq!(jwt_sub(&token).as_deref(), Some("10118298"));
     }
